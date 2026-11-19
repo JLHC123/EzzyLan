@@ -1,0 +1,21 @@
+# Expected something to assign but line ended early
+# Let
+
+# Was adding letters, found something that wasn't a letter (the period)
+# Let.
+
+# Unknown word
+# Lett x
+
+# Expected something but line ended early
+# Let x
+
+# This does not say "Line ended early"
+# Let x = 
+
+# This works because I am hooking up the old print expression function (now named arithmetic logic) into the let expression function
+# Let x = 10. 
+
+Let x = 13 + 1 - 10. Let y = 10.
+Let z = 18 - 19.
+Print 10. 

@@ -35,6 +35,7 @@ def token_by_tokenizer_statements(ezzylan):
                     token.error = "Was adding letters, found something that wasn't a letter"
                     tokens.append(token)
                     return tokens
+            # Statements like Print and Let
             if token.value == "Print":
                 if i >= len(ezzylan):
                     token.type = "ERROR"
@@ -44,7 +45,19 @@ def token_by_tokenizer_statements(ezzylan):
                 else:
                     token.type = "PRINT"
                     tokens.append(token)
-                    tokens, i = token_by_tokenizer_expression(i, ezzylan, tokens)
+                    tokens, i = token_by_tokenizer_arithmetic_logic(i, ezzylan, tokens)
+                    if tokens and tokens[-1].type == "ERROR":
+                        return tokens
+            elif token.value == "Let":
+                if i >= len(ezzylan):
+                    token.type = "ERROR"
+                    token.error = "Expected something to assign but line ended early"
+                    tokens.append(token)
+                    return tokens
+                else:
+                    token.type = "LET"
+                    tokens.append(token)
+                    tokens, i = token_by_tokenizer_let_var(i, ezzylan, tokens)
                     if tokens and tokens[-1].type == "ERROR":
                         return tokens
             else:
@@ -64,7 +77,80 @@ def token_by_tokenizer_statements(ezzylan):
             return tokens    
     return tokens
 
-def token_by_tokenizer_expression(i, ezzylan, tokens):
+def token_by_tokenizer_let_var(i, ezzylan, tokens):
+    valid_variable_characters = [
+        "_",
+    ]
+    print("LET STATEMENT")
+    while i < len(ezzylan):
+        token = Token()
+        character = ezzylan[i]
+        if character == "#":
+            return tokens, i
+        elif character == " ":
+            i += 1
+        elif character.isalpha():
+            token.value = character
+            i += 1
+            while i < len(ezzylan):
+                character = ezzylan[i]
+                if character == " ":
+                    i += 1
+                    token.type = "VARIABLE"
+                    tokens.append(token)
+                    token = Token()                    
+                    while i < len(ezzylan):
+                        character = ezzylan[i]
+                        if character == " ":
+                            i += 1
+                        elif character == "#":
+                            return tokens, i
+                        elif character == "\n":
+                            i += 1
+                            continue
+                        elif character == "=":
+                            token.type = "EQUALS"
+                            token.value = "="
+                            tokens.append(token)
+                            i += 1
+                            tokens, i = token_by_tokenizer_arithmetic_logic(i, ezzylan, tokens)
+                            return tokens, i
+                        else:
+                            token.type = "ERROR"
+                            token.value += character
+                            token.error = "Expected equals sign, found something that wasn't an equals sign"
+                            tokens.append(token)
+                            return tokens, i
+                    else:
+                        # if we get here that means that the line ended before it should've 
+                        token.type = "ERROR"
+                        token.error = "Expected something but line ended early"
+                        tokens.append(token)
+                        return tokens, i   
+                elif character == "#":
+                    return tokens, i
+                elif character == "\n":
+                    i += 1
+                    continue
+                elif character.isalpha() or character in valid_variable_characters or character.isdigit():
+                    token.value += character
+                    i += 1
+                else:
+                    token.type = "ERROR"
+                    token.value += character
+                    token.error = "Was adding letters, found something that wasn't a letter"
+                    tokens.append(token)
+                    return tokens, i
+            else:
+                # if we get here that means that the line ended before it should've 
+                token.type = "ERROR"
+                token.error = "Expected something but line ended early"
+                tokens.append(token)
+                return tokens, i
+            
+
+
+def token_by_tokenizer_arithmetic_logic(i, ezzylan, tokens):
     digit = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
     while i < len(ezzylan):
         token = Token()
@@ -189,13 +275,6 @@ class Program():
         print("Program:")
         for statement in self.statements:
             statement.display(4)
-        # if self.errors:
-        #     print("Errors:")
-        #     for error in self.errors:
-        #         print(f"    {error}")
-        # else:
-        #     for statement in self.statements:
-        #         statement.display(4)
     def evaluate(self):
         if self.errors:
             for i in range(len(self.statements) - 1):
@@ -304,7 +383,7 @@ def parser_expression(i, tokens, program):
 
 def main():
     # file = open("token_by_token.ezzylan", "r")
-    file = open("test_1.ezzylan", "r")
+    file = open("test_2.ezzylan", "r")
     ezzylan_test = file.read()
     file.close()
     
@@ -314,28 +393,11 @@ def main():
         print(f"VALUE: {token.value}")
         print(f"TOKEN TYPE: {token.type}")
         print(f"ERROR: {token.error}")
-    program = parser_statement(tokens)
-    # Now the program refuses to evaluate if there are errors
-    # Goal, make it display up to the errors
-    program.display()
-    program.evaluate()
-    
-    # lines = ezzylan_test.split("\n")
-    # for line in lines:
-    #     if not line.strip():
-    #         continue
-    #     print("------------------------------------------------------------------")
-    #     tokens = token_by_tokenizer_statements(line)
-    #     print(line)
-    #     for token in tokens:
-    #         print(f"VALUE: {token.value}")
-    #         print(f"TOKEN TYPE: {token.type}")
-    #         print(f"ERROR: {token.error}")
-    #     if tokens and tokens[-1].type != "ERROR":
-    #         program = parser_statement(tokens)
-    #         program.display()
-    #         if not program.errors:
-    #             program.evaluate()
+    # program = parser_statement(tokens)
+    # # Now the program refuses to evaluate if there are errors
+    # # Goal, make it display up to the errors
+    # program.display()
+    # program.evaluate()
       
 if __name__ == "__main__":
     main()
