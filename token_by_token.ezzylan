@@ -33,14 +33,14 @@ Print 10 + 100 - 20 - 10 + 10.
 
 
 # The code properly sees the second plus sign. While tokenizer doesn't because it's seperated, here, the parser finds the logical error
-Print 1 + + 2.
+# Print 1 + + 2.
 
 # Same thing with subtraction, and also, again, while the tokenizer is only built for making tokens, parser is able to figure it out
 # even with multiple duplicate operators
-Print 1 - - - 2. 
+# Print 1 - - - 2. 
 
 # Expected number after plus sign, but found none, so error, so it catches this well. 
-Print 5 + 
+# Print 5 + 
 
 # No space between ++, would've entered a expect number error anyways
 # Print 5 ++ 5.
@@ -54,10 +54,10 @@ Print 5 +
 # Print 5 + 5 +.
 
 # Since the parser can't find an operator after 5, it winds up as an error
-Print 5 5.
+# Print 5 5.
 
 # Since encountering a (programmer) comment symbol returns the code early, this essentially acts as just Print and that is an error!
-Print # 5. 
+# Print # 5. 
 
 # The code is now able to continue past the first period! And it will keep continuing until the line ends. 
 Print 1 + 2. Print 1 + 3. 

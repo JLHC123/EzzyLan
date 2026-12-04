@@ -25,7 +25,7 @@ def token_by_tokenizer_statements(ezzylan):
                         i += 1
                 elif character == "\n":
                     i += 1
-                    continue
+                    break
                 elif character.isalpha():
                     token.value += character
                     i += 1
@@ -81,7 +81,6 @@ def token_by_tokenizer_let_var(i, ezzylan, tokens):
     valid_variable_characters = [
         "_",
     ]
-    print("LET STATEMENT")
     while i < len(ezzylan):
         token = Token()
         character = ezzylan[i]
@@ -89,6 +88,9 @@ def token_by_tokenizer_let_var(i, ezzylan, tokens):
             return tokens, i
         elif character == " ":
             i += 1
+        elif character == "\n":
+            i += 1
+            return tokens, i
         elif character.isalpha():
             token.value = character
             i += 1
@@ -147,8 +149,6 @@ def token_by_tokenizer_let_var(i, ezzylan, tokens):
                 token.error = "Expected something but line ended early"
                 tokens.append(token)
                 return tokens, i
-            
-
 
 def token_by_tokenizer_arithmetic_logic(i, ezzylan, tokens):
     digit = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
@@ -271,6 +271,7 @@ class Program():
         self.statements = []
         self.errors = []
         self.valid = True
+        self.variables = {}
     def display(self):
         print("Program:")
         for statement in self.statements:
@@ -278,12 +279,12 @@ class Program():
     def evaluate(self):
         if self.errors:
             for i in range(len(self.statements) - 1):
-                self.statements[i].evaluate()
+                self.statements[i].evaluate(self)
             for error in self.errors:
                 print(f"Error: {error}")
         else:
             for statement in self.statements:
-                statement.evaluate()
+                statement.evaluate(self)
 
 class PrintStatement():
     def __init__(self):
@@ -291,15 +292,15 @@ class PrintStatement():
     def display(self, indent):
         print(" " * indent + "PrintStatement:")
         self.expression.display(indent + 4)
-    def evaluate(self):
-        print(self.expression.evaluate())
+    def evaluate(self, program):
+        print(self.expression.evaluate(program))
 
 class Number():
     def __init__(self, value):
         self.value = value
     def display(self, indent):
         print(" " * indent + f"Number: {self.value}")
-    def evaluate(self):
+    def evaluate(self, program):
         return self.value
         
 class Addition():
@@ -310,8 +311,8 @@ class Addition():
         print(" " * indent + "Addition:")
         self.left.display(indent + 4)
         self.right.display(indent + 4)
-    def evaluate(self):
-        return self.left.evaluate() + self.right.evaluate()
+    def evaluate(self, program):
+        return self.left.evaluate(program) + self.right.evaluate(program)
 
 class Subtraction():
     def __init__(self):
@@ -321,9 +322,32 @@ class Subtraction():
         print(" " * indent + "Subtraction:")
         self.left.display(indent + 4)
         self.right.display(indent + 4)
-    def evaluate(self):
-        return self.left.evaluate() - self.right.evaluate()
+    def evaluate(self, program):
+        return self.left.evaluate(program) - self.right.evaluate(program)
 
+class LetStatement(): 
+    def __init__(self):
+        self.variable = None
+    def display(self, indent):
+        print(" " * indent + "LetStatement:")
+        if self.variable:
+            self.variable.display(indent + 4)
+    def evaluate(self, program):
+        # in reality we don't print, but this is for debugging purposes
+        variable = self.variable.evaluate(program)
+        program.variables.update(variable)
+
+class Variable():
+    def __init__(self, name):
+        self.name = name
+        self.value = None
+    def display(self, indent):
+        print(" " * indent + f"Variable: {self.name}")
+        if self.value is not None:
+            self.value.display(indent + 4)
+    def evaluate(self, program):
+        return {self.name: self.value.evaluate(program)}   
+       
 def parser_statement(tokens):
     i = 0
     program = Program()
@@ -333,11 +357,38 @@ def parser_statement(tokens):
         if tokens[i].type == "PRINT":
             i += 1
             print_statement = PrintStatement()
-            i, print_statement.expression = parser_expression(i, tokens, program)
+            i, print_statement.expression = parser_arithmetic_logic(i, tokens, program)
             program.statements.append(print_statement)
+        elif tokens[i].type == "LET":
+            i += 1
+            let_statement = LetStatement()
+            i, let_statement.variable = parser_let_expression(i, tokens, program)
+            program.statements.append(let_statement)
     return program
 
-def parser_expression(i, tokens, program):
+
+def parser_let_expression(i, tokens, program):
+    if i >= len(tokens):
+        program.errors.append("Expected expression, found end of line")
+        return i, None
+    if tokens[i].type == "VARIABLE":
+        variable = Variable(tokens[i].value)
+        i += 1
+        if i >= len(tokens):
+            program.errors.append("Expected equals sign, found end of line")
+            return i, variable
+        if tokens[i].type == "EQUALS":
+            i += 1
+            i, variable.value = parser_arithmetic_logic(i, tokens, program)
+            return i, variable
+        else:
+            program.errors.append(f"Expected equals sign, found {tokens[i].type}")
+            return i, variable
+    else:
+        program.errors.append(f"Expected variable, found {tokens[i].type}")
+        return i, None
+
+def parser_arithmetic_logic(i, tokens, program):
     if i >= len(tokens):
         program.errors.append("Expected expression, found end of line")
         return i, None
@@ -380,6 +431,9 @@ def parser_expression(i, tokens, program):
                 return i, expression
             i += 1
         return i, expression
+    else:
+        program.errors.append(f"Expected number, found {tokens[i].type}")
+        return i, None
 
 def main():
     # file = open("token_by_token.ezzylan", "r")
@@ -393,11 +447,11 @@ def main():
         print(f"VALUE: {token.value}")
         print(f"TOKEN TYPE: {token.type}")
         print(f"ERROR: {token.error}")
-    # program = parser_statement(tokens)
-    # # Now the program refuses to evaluate if there are errors
-    # # Goal, make it display up to the errors
-    # program.display()
-    # program.evaluate()
+    program = parser_statement(tokens)
+    program.display()
+    program.evaluate()
+    for name, value in program.variables.items():
+        print(f"Name: {name}, Value: {value}")
       
 if __name__ == "__main__":
     main()

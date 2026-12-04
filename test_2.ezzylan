@@ -8,13 +8,15 @@
 # Lett x
 
 # Expected something but line ended early
+# (ok now this is reading Expected variable, found Let, will need to fix this)
 # Let x
 
-# This does not say "Line ended early"
+# Expected epression, found end of line (Maybe if there's two errors in the same program weird stuff happens?)
 # Let x = 
 
 # This works because I am hooking up the old print expression function (now named arithmetic logic) into the let expression function
-# Let x = 10. 
+Let x_1 = 10 + 10.
+# Print 10 + 39 - 20. 
 
 Let x = 13 + 1 - 10. Let y = 10.
 Let z = 18 - 19.
