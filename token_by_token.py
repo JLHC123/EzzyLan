@@ -436,8 +436,8 @@ def parser_arithmetic_logic(i, tokens, program):
         return i, None
 
 def main():
-    # file = open("token_by_token.ezzylan", "r")
-    file = open("test_2.ezzylan", "r")
+    file = open("token_by_token.ezzylan", "r")
+    # file = open("test_2.ezzylan", "r")
     ezzylan_test = file.read()
     file.close()
     
